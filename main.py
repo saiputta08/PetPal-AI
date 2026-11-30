@@ -11,6 +11,7 @@ from kivy.uix.screenmanager import NoTransition
 from database.initialize import initialize_database
 from screens.dashboard_screen import DashboardScreen
 from screens.pet_screen import PetScreen
+from screens.ai_screen import AIScreen
 from utils.widgets import ColoredBox, BrownButton
 from utils.theme import (
     APP_NAME, TAGLINE, DARK_BROWN,
@@ -137,6 +138,10 @@ class PetPalApp(App):
             if screen_name == "pets":
                 self.manager.add_widget(
                     PetScreen(name="pets")
+                )
+            elif screen_name == "ai":
+                self.manager.add_widget(
+                    AIScreen(name="ai")
                 )
             elif screen_name != "dashboard":
                 self.manager.add_widget(
