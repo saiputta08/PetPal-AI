@@ -33,3 +33,122 @@ def create_pets_table():
             )
         """)
         conn.commit()
+from models.pet import Pet
+
+
+def pet_values(pet):
+    """Prepare pet information for database operations."""
+
+    pet.validate()
+
+    return (
+        pet.name,
+        pet.species,
+        pet.breed,
+        pet.date_of_birth,
+        pet.gender,
+        pet.weight_kg,
+        pet.color,
+        pet.photo_path,
+        pet.microchip_number or None,
+        pet.sterilization_status,
+        pet.is_dob_estimated,
+        pet.activity_level,
+        pet.notes
+    )
+
+
+def row_to_pet(row):
+    """Convert a database record into a Pet object."""
+
+    data = dict(row)
+    data.pop("created_at", None)
+    data.pop("updated_at", None)
+
+    return Pet(**data)
+
+
+def add_pet(pet):
+    """Register a new pet."""
+
+    with closing(get_connection()) as conn:
+        cursor = conn.execute("""
+            INSERT INTO Pets (
+                name, species, breed, date_of_birth,
+                gender, weight_kg, color, photo_path,
+                microchip_number, sterilization_status,
+                is_dob_estimated, activity_level, notes
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, pet_values(pet))
+
+        conn.commit()
+        pet.pet_id = cursor.lastrowid
+
+        return pet.pet_id
+
+
+def get_all_pets():
+    """Retrieve all registered pets."""
+
+    with closing(get_connection()) as conn:
+        rows = conn.execute("""
+            SELECT * FROM Pets
+            ORDER BY name, pet_id
+        """).fetchall()
+
+        return [row_to_pet(row) for row in rows]
+
+
+def get_pet_by_id(pet_id):
+    """Retrieve a specific pet."""
+
+    with closing(get_connection()) as conn:
+        row = conn.execute("""
+            SELECT * FROM Pets
+            WHERE pet_id = ?
+        """, (pet_id,)).fetchone()
+
+        return row_to_pet(row) if row else None
+
+
+def update_pet(pet):
+    """Update an existing pet's information."""
+
+    with closing(get_connection()) as conn:
+        cursor = conn.execute("""
+            UPDATE Pets
+            SET name = ?,
+                species = ?,
+                breed = ?,
+                date_of_birth = ?,
+                gender = ?,
+                weight_kg = ?,
+                color = ?,
+                photo_path = ?,
+                microchip_number = ?,
+                sterilization_status = ?,
+                is_dob_estimated = ?,
+                activity_level = ?,
+                notes = ?,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE pet_id = ?
+        """, pet_values(pet) + (pet.pet_id,))
+
+        conn.commit()
+
+        return cursor.rowcount > 0
+
+
+def delete_pet(pet_id):
+    """Remove a pet from the database."""
+
+    with closing(get_connection()) as conn:
+        cursor = conn.execute("""
+            DELETE FROM Pets
+            WHERE pet_id = ?
+        """, (pet_id,))
+
+        conn.commit()
+
+        return cursor.rowcount > 0
