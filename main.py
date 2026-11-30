@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 
 from kivy.app import App
 from kivy.core.window import Window
@@ -10,6 +10,7 @@ from kivy.uix.screenmanager import NoTransition
 
 from database.initialize import initialize_database
 from screens.dashboard_screen import DashboardScreen
+from screens.pet_screen import PetScreen
 from utils.widgets import ColoredBox, BrownButton
 from utils.theme import (
     APP_NAME, TAGLINE, DARK_BROWN,
@@ -133,7 +134,11 @@ class PetPalApp(App):
         self.nav_buttons = {}
 
         for title, screen_name in navigation:
-            if screen_name != "dashboard":
+            if screen_name == "pets":
+                self.manager.add_widget(
+                    PetScreen(name="pets")
+                )
+            elif screen_name != "dashboard":
                 self.manager.add_widget(
                     PlaceholderScreen(
                         title=title,
