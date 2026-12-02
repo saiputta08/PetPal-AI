@@ -1,5 +1,6 @@
 import os
 from threading import Thread
+from kivy.app import App
 from kivy.clock import Clock
 from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
@@ -101,6 +102,29 @@ class AIScreen(Screen):
         self.scroll.add_widget(self.messages)
         layout.add_widget(self.scroll)
 
+        quick_row = BoxLayout(
+            spacing=8,
+            size_hint_y=None,
+            height=40
+        )
+
+        for label_text, prompt_text in (
+            ("Feeding Summary", "Feeding summary"),
+            ("Health Summary", "Health summary"),
+            ("Vet Questions", "Vet questions"),
+        ):
+            quick_btn = BrownButton(
+                text=label_text,
+                background_color=DARK_BROWN,
+                font_size="14sp"
+            )
+            quick_btn.bind(
+                on_release=lambda *_, p=prompt_text: self.run_quick_prompt(p)
+            )
+            quick_row.add_widget(quick_btn)
+
+        layout.add_widget(quick_row)
+
         input_row = BoxLayout(
             spacing=10,
             size_hint_y=None,
@@ -169,7 +193,16 @@ class AIScreen(Screen):
             self.pet_options.keys()
         )
 
-        if self.pet_selector.text not in self.pet_options:
+        app = App.get_running_app()
+        app_pet_id = getattr(app, "selected_pet_id", None) if app else None
+
+        matched = next(
+            (opt for opt, pid in self.pet_options.items() if pid == app_pet_id),
+            None
+        )
+        if app_pet_id is not None and matched:
+            self.pet_selector.text = matched
+        elif self.pet_selector.text not in self.pet_options:
             self.pet_selector.text = "General Question"
 
     def add_message(self, sender, message):
@@ -212,6 +245,12 @@ class AIScreen(Screen):
             lambda dt: setattr(self.scroll, "scroll_y", 0),
             0
         )
+
+    def run_quick_prompt(self, prompt_text):
+        """Send a predefined prompt to the AI service."""
+
+        self.question.text = prompt_text
+        self.send_question()
 
     def send_question(self, *args):
         """Send a question without blocking the interface."""
