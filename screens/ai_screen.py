@@ -1,4 +1,6 @@
-﻿from kivy.clock import Clock
+import os
+from threading import Thread
+from kivy.clock import Clock
 from kivy.uix.screenmanager import Screen
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
@@ -23,6 +25,7 @@ class AIScreen(Screen):
 
         self.service = AIService()
         self.pet_options = {}
+        self.is_processing = False
 
         layout = ColoredBox(
             bg_color=BACKGROUND,
@@ -69,17 +72,17 @@ class AIScreen(Screen):
 
         controls.add_widget(self.pet_selector)
 
-        clear = BrownButton(
+        self.clear_button = BrownButton(
             text="Clear Chat",
             size_hint_x=None,
             width=120
         )
 
-        clear.bind(
+        self.clear_button.bind(
             on_release=lambda *_: self.clear_chat()
         )
 
-        controls.add_widget(clear)
+        controls.add_widget(self.clear_button)
         layout.add_widget(controls)
 
         self.scroll = ScrollView()
@@ -114,26 +117,29 @@ class AIScreen(Screen):
             on_text_validate=self.send_question
         )
 
-        send = BrownButton(
+        self.send_button = BrownButton(
             text="Send",
             size_hint_x=None,
             width=100
         )
 
-        send.bind(on_release=self.send_question)
+        self.send_button.bind(on_release=self.send_question)
 
         input_row.add_widget(self.question)
-        input_row.add_widget(send)
+        input_row.add_widget(self.send_button)
 
         layout.add_widget(input_row)
 
-        layout.add_widget(Label(
-            text="Preview mode - AI model not connected",
+        self.status_label = Label(
+            text="Gemini API key configured" if os.getenv("GEMINI_API_KEY")
+                 else "Gemini API key not configured",
             color=MUTED_TEXT,
             font_size="12sp",
             size_hint_y=None,
             height=22
-        ))
+        )
+
+        layout.add_widget(self.status_label)
 
         layout.add_widget(Label(
             text="Not a substitute for professional veterinary care.",
@@ -208,7 +214,10 @@ class AIScreen(Screen):
         )
 
     def send_question(self, *args):
-        """Send a question to the AI service."""
+        """Send a question without blocking the interface."""
+
+        if self.is_processing:
+            return
 
         question = self.question.text.strip()
 
@@ -222,18 +231,53 @@ class AIScreen(Screen):
         self.add_message("You", question)
         self.question.text = ""
 
+        self.is_processing = True
+        self.send_button.disabled = True
+        self.clear_button.disabled = True
+        self.pet_selector.disabled = True
+        self.question.disabled = True
+
+        self.status_label.text = "Generating response..."
+        self.send_button.text = "Wait..."
+
+        Thread(
+            target=self.process_question,
+            args=(question, pet_id),
+            daemon=True
+        ).start()
+
+    def process_question(self, question, pet_id):
+        """Execute the AI request on a background thread."""
+
         try:
-            response = self.service.ask(
-                question,
-                pet_id
-            )
+            response = self.service.ask(question, pet_id)
 
         except ValueError as error:
             response = str(error)
 
-        self.add_message(
-            "PetPal Assistant",
-            response
+        except Exception:
+            response = "Unable to process your question. Please try again."
+
+        Clock.schedule_once(
+            lambda dt: self.finish_response(response),
+            0
+        )
+
+    def finish_response(self, response):
+        """Update the interface on the main Kivy thread."""
+
+        self.add_message("PetPal Assistant", response)
+
+        self.is_processing = False
+        self.send_button.disabled = False
+        self.clear_button.disabled = False
+        self.pet_selector.disabled = False
+        self.question.disabled = False
+
+        self.send_button.text = "Send"
+        self.status_label.text = (
+            "Gemini API key configured" if os.getenv("GEMINI_API_KEY")
+            else "Gemini API key not configured"
         )
 
     def clear_chat(self):
@@ -244,5 +288,6 @@ class AIScreen(Screen):
         self.add_message(
             "PetPal Assistant",
             "Hello! Select a pet or ask a general pet care question. "
-            "The AI model is not connected yet."
+            "Your question and selected pet profile are sent to Gemini. "
+            "Please avoid sharing sensitive personal information."
         )
