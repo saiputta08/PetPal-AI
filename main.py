@@ -12,6 +12,8 @@ from database.initialize import initialize_database
 from screens.dashboard_screen import DashboardScreen
 from screens.pet_screen import PetScreen
 from screens.ai_screen import AIScreen
+from screens.vaccination_screen import VaccinationScreen
+from screens.medication_screen import MedicationScreen
 from utils.widgets import ColoredBox, BrownButton
 from utils.theme import (
     APP_NAME, TAGLINE, DARK_BROWN,
@@ -142,6 +144,14 @@ class PetPalApp(App):
             elif screen_name == "ai":
                 self.manager.add_widget(
                     AIScreen(name="ai")
+                )
+            elif screen_name == "vaccinations":
+                self.manager.add_widget(
+                    VaccinationScreen(name="vaccinations")
+                )
+            elif screen_name == "medications":
+                self.manager.add_widget(
+                    MedicationScreen(name="medications")
                 )
             elif screen_name != "dashboard":
                 self.manager.add_widget(
