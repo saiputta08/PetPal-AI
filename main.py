@@ -14,6 +14,8 @@ from screens.pet_screen import PetScreen
 from screens.ai_screen import AIScreen
 from screens.vaccination_screen import VaccinationScreen
 from screens.medication_screen import MedicationScreen
+from screens.appointment_screen import AppointmentScreen
+from screens.reminder_screen import ReminderScreen
 from utils.widgets import ColoredBox, BrownButton
 from utils.theme import (
     APP_NAME, TAGLINE, DARK_BROWN,
@@ -152,6 +154,14 @@ class PetPalApp(App):
             elif screen_name == "medications":
                 self.manager.add_widget(
                     MedicationScreen(name="medications")
+                )
+            elif screen_name == "appointments":
+                self.manager.add_widget(
+                    AppointmentScreen(name="appointments")
+                )
+            elif screen_name == "reminders":
+                self.manager.add_widget(
+                    ReminderScreen(name="reminders")
                 )
             elif screen_name != "dashboard":
                 self.manager.add_widget(
