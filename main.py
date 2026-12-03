@@ -12,6 +12,8 @@ from database.initialize import initialize_database
 from screens.dashboard_screen import DashboardScreen
 from screens.pet_screen import PetScreen
 from screens.ai_screen import AIScreen
+from screens.feeding_screen import FeedingScreen
+from screens.health_screen import HealthScreen
 from screens.vaccination_screen import VaccinationScreen
 from screens.medication_screen import MedicationScreen
 from screens.appointment_screen import AppointmentScreen
@@ -66,6 +68,7 @@ class PetPalApp(App):
     def build(self):
         self.title = APP_NAME
         self.icon = str(BASE_DIR / "assets" / "paw_logo.png")
+        self.selected_pet_id = None
 
         initialize_database()
 
@@ -142,6 +145,14 @@ class PetPalApp(App):
             if screen_name == "pets":
                 self.manager.add_widget(
                     PetScreen(name="pets")
+                )
+            elif screen_name == "feeding":
+                self.manager.add_widget(
+                    FeedingScreen(name="feeding")
+                )
+            elif screen_name == "health":
+                self.manager.add_widget(
+                    HealthScreen(name="health")
                 )
             elif screen_name == "ai":
                 self.manager.add_widget(
