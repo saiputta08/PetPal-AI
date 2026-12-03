@@ -1,4 +1,4 @@
-﻿from kivy.uix.label import Label
+from kivy.uix.label import Label
 from kivy.uix.gridlayout import GridLayout
 from kivy.uix.screenmanager import Screen
 
@@ -8,6 +8,9 @@ from utils.theme import (
     MUTED_TEXT, BEIGE, DARK_BROWN
 )
 from services.pet_service import PetService
+from database.connection import get_connection
+from contextlib import closing
+from datetime import datetime
 
 
 class DashboardScreen(Screen):
@@ -58,20 +61,38 @@ class DashboardScreen(Screen):
             self.create_card("Registered Pets", self.pet_count)
         )
 
-        for title in (
-            "Appointments",
-            "Vaccinations",
-            "Reminders"
-        ):
-            value = Label(
-                text="--",
-                font_size="36sp",
-                color=DARK_BROWN
-            )
+        self.appointment_count = Label(
+            text="0", font_size="36sp",
+            bold=True, color=DARK_BROWN
+        )
 
-            cards.add_widget(
-                self.create_card(title, value)
+        self.vaccination_count = Label(
+            text="0", font_size="36sp",
+            bold=True, color=DARK_BROWN
+        )
+
+        self.reminder_count = Label(
+            text="0", font_size="36sp",
+            bold=True, color=DARK_BROWN
+        )
+
+        cards.add_widget(
+            self.create_card(
+                "Upcoming Appointments", self.appointment_count
             )
+        )
+
+        cards.add_widget(
+            self.create_card(
+                "Vaccination Records", self.vaccination_count
+            )
+        )
+
+        cards.add_widget(
+            self.create_card(
+                "Upcoming Reminders", self.reminder_count
+            )
+        )
 
         layout.add_widget(cards)
 
@@ -122,3 +143,31 @@ class DashboardScreen(Screen):
         self.pet_count.text = str(
             len(self.service.list_pets())
         )
+
+        now = datetime.now().isoformat(sep=" ", timespec="seconds")
+
+        with closing(get_connection()) as conn:
+            appointments = conn.execute(
+                """
+                SELECT COUNT(*) FROM Appointments
+                WHERE datetime(appointment_date || ' ' ||
+                    appointment_time) >= datetime(?)
+                """,
+                (now,)
+            ).fetchone()[0]
+
+            vaccinations = conn.execute(
+                "SELECT COUNT(*) FROM Vaccinations"
+            ).fetchone()[0]
+
+            reminders = conn.execute(
+                """
+                SELECT COUNT(*) FROM Reminders
+                WHERE datetime(reminder_datetime) >= datetime(?)
+                """,
+                (now,)
+            ).fetchone()[0]
+
+        self.appointment_count.text = str(appointments)
+        self.vaccination_count.text = str(vaccinations)
+        self.reminder_count.text = str(reminders)

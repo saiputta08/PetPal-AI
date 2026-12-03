@@ -288,6 +288,6 @@ class AIScreen(Screen):
         self.add_message(
             "PetPal Assistant",
             "Hello! Select a pet or ask a general pet care question. "
-            "Your question and selected pet profile are sent to Gemini. "
+            "For AI-generated answers, your question, selected pet profile and relevant saved vaccination, medication, appointment and reminder information are sent to Gemini. "
             "Please avoid sharing sensitive personal information."
         )
