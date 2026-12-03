@@ -1,8 +1,8 @@
 # PetPal AI — Vaccination and Medication Management
 
-**Developer:** Emmaculata Sanga  
-**Project:** PetPal AI  
-**Branch:** feature/vaccination-medication  
+**Developer:** Emmaculata Sanga
+**Project:** PetPal AI
+**Branch:** feature/vaccination-medication
 **Course:** Object-Oriented Programming
 
 ## 1. Project Overview
